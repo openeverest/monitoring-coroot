@@ -18,8 +18,8 @@ GOLANGCI_LINT_VERSION ?= v2.14.0
 
 # CRDs of the openeverest core version pinned in go.mod, for the integration
 # tests.
-OPENEVEREST_MODULE = github.com/openeverest/openeverest/v2
-OPENEVEREST_CRDS = $$(go list -m -f '{{.Dir}}' $(OPENEVEREST_MODULE))/config/crd/bases
+OPENEVEREST_MODULE = github.com/openeverest/openeverest/api/v2
+OPENEVEREST_CRDS = $$(go list -m -f '{{.Dir}}' $(OPENEVEREST_MODULE))/crds
 
 # k3d cluster for the integration tests (dev/k3d_config.yaml).
 K3D_CLUSTER_NAME ?= monitoring-coroot-test
