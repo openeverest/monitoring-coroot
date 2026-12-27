@@ -13,7 +13,7 @@ spec:
   description: Annotates the database pods of every Instance sending to a destination of this class, so coroot-cluster-agent connects to each of them with the Instance's monitor credential.
   extensionManaged:
     requires:
-      connection: true
+      connection: {}
       # The databases coroot-cluster-agent connects to (Provider
       # spec.componentTypes.<type>.kind).
       kinds: [mongodb, postgresql]
