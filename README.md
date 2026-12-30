@@ -48,6 +48,7 @@ flowchart LR
 
 | monitoring-coroot | OpenEverest | Coroot |
 |---|---|---|
+| `0.2.x` | `2.0.0-rc.1` | `coroot-cluster-agent` with `coroot.com/<db>-scrape` annotation discovery |
 | `0.1.x` | `2.0.0-dev.5` | `coroot-cluster-agent` with `coroot.com/<db>-scrape` annotation discovery |
 
 The chart and its `MonitoringClass` carry the annotation `openeverest.io/contract-version`, the
