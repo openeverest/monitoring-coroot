@@ -26,7 +26,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	contractmonitoring "github.com/openeverest/openeverest/api/v2/contract/monitoring"
-	monitoringv1alpha1 "github.com/openeverest/openeverest/api/v2/monitoring/v1alpha1"
+	monitoringv1 "github.com/openeverest/openeverest/api/v2/monitoring/v1"
 	"github.com/openeverest/openeverest/provider-runtime/v2/monitoring"
 )
 
@@ -41,7 +41,7 @@ type bindingReconciler struct {
 // outcome is not certain: while the binding is pending and while the
 // Instance publishes no connections (e.g. during a restart).
 func (r *bindingReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	b := &monitoringv1alpha1.MonitoringBinding{}
+	b := &monitoringv1.MonitoringBinding{}
 	if err := r.client.Get(ctx, req.NamespacedName, b); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
@@ -54,44 +54,44 @@ func (r *bindingReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	held := b.Status.PodMetadata
 
 	if !contractmonitoring.IsAccepted(b) {
-		accepted := meta.FindStatusCondition(b.Status.Conditions, monitoringv1alpha1.MonitoringBindingConditionAccepted)
+		accepted := meta.FindStatusCondition(b.Status.Conditions, monitoringv1.MonitoringBindingConditionAccepted)
 		if accepted != nil && accepted.ObservedGeneration == b.Generation && accepted.Status == metav1.ConditionFalse {
-			return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1alpha1.ReasonNotAccepted,
+			return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1.ReasonNotAccepted,
 				"binding not accepted: "+accepted.Reason, nil)
 		}
-		return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1alpha1.ReasonPending,
+		return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1.ReasonPending,
 			"waiting for the binding to be accepted", held)
 	}
 
 	in, _, err := r.cc.Resolve(ctx, b)
 	if apierrors.IsNotFound(err) {
-		return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1alpha1.ReasonRenderFailed, err.Error(), held)
+		return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1.ReasonRenderFailed, err.Error(), held)
 	}
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	sources := sourcesOf(in)
 	if sources == nil || len(sources.Connections) == 0 {
-		return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1alpha1.ReasonEndpointNotServing,
+		return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1.ReasonEndpointNotServing,
 			fmt.Sprintf("Instance %s publishes no connection endpoints yet", in.Name), held)
 	}
 
 	podMetadata, notes := podMetadataFor(sources)
 	if len(podMetadata) == 0 {
-		return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1alpha1.ReasonRenderFailed,
+		return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1.ReasonRenderFailed,
 			strings.Join(notes, "; "), nil)
 	}
-	return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1alpha1.ReasonConfigured,
+	return ctrl.Result{}, r.cc.SetConfiguredWithPodMetadata(ctx, b, monitoringv1.ReasonConfigured,
 		configuredMessage(podMetadata, notes), podMetadata)
 }
 
 // executes reports whether this controller is the Configured writer of the
 // binding: an ExtensionManaged binding of a class it claims.
-func (r *bindingReconciler) executes(ctx context.Context, b *monitoringv1alpha1.MonitoringBinding) (bool, error) {
+func (r *bindingReconciler) executes(ctx context.Context, b *monitoringv1.MonitoringBinding) (bool, error) {
 	return r.cc.OwnsBinding(ctx, b)
 }
 
-func configuredMessage(podMetadata []monitoringv1alpha1.ComponentPodMetadata, notes []string) string {
+func configuredMessage(podMetadata []monitoringv1.ComponentPodMetadata, notes []string) string {
 	components := make([]string, 0, len(podMetadata))
 	for _, pm := range podMetadata {
 		components = append(components, pm.Component)

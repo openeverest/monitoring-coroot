@@ -1,6 +1,6 @@
 # The binding core materialises for the Instance's "coroot" entry.
 # __INSTANCE_UID__ is replaced with the Instance's UID.
-apiVersion: monitoring.openeverest.io/v1alpha1
+apiVersion: monitoring.openeverest.io/v1
 kind: MonitoringBinding
 metadata:
   name: coroot-it-coroot-43bf77d3
@@ -10,7 +10,7 @@ metadata:
     monitoring.openeverest.io/destination: coroot-it
     monitoring.openeverest.io/class: coroot
   ownerReferences:
-    - apiVersion: core.openeverest.io/v1alpha1
+    - apiVersion: core.openeverest.io/v1
       kind: Instance
       name: coroot-it
       uid: __INSTANCE_UID__

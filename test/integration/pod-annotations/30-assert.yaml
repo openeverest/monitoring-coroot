@@ -1,6 +1,6 @@
 # The request is held while the Instance publishes no connections, so the
 # provider does not roll the pods back and forth (e.g. during a restart).
-apiVersion: monitoring.openeverest.io/v1alpha1
+apiVersion: monitoring.openeverest.io/v1
 kind: MonitoringBinding
 metadata:
   name: coroot-it-coroot-43bf77d3

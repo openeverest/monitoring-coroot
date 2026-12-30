@@ -73,7 +73,7 @@ The chart is published as an OCI artifact to GitHub Container Registry:
 ```bash
 helm install monitoring-coroot \
   oci://ghcr.io/openeverest/charts/monitoring-coroot \
-  -n everest-system
+  -n openeverest-system
 ```
 
 Check that the class is claimed:
@@ -86,8 +86,8 @@ Upgrade and uninstall:
 
 ```bash
 helm upgrade monitoring-coroot \
-  oci://ghcr.io/openeverest/charts/monitoring-coroot -n everest-system
-helm uninstall monitoring-coroot -n everest-system
+  oci://ghcr.io/openeverest/charts/monitoring-coroot -n openeverest-system
+helm uninstall monitoring-coroot -n openeverest-system
 ```
 
 | Chart value | Default | Purpose |
@@ -107,7 +107,7 @@ All values are in [values.yaml](charts/monitoring-coroot/values.yaml).
 ## Usage
 
 ```yaml
-apiVersion: monitoring.openeverest.io/v1alpha1
+apiVersion: monitoring.openeverest.io/v1
 kind: MonitoringDestination
 metadata:
   name: coroot
