@@ -1,4 +1,4 @@
-apiVersion: monitoring.openeverest.io/v1alpha1
+apiVersion: monitoring.openeverest.io/v1
 kind: MonitoringDestination
 metadata:
   name: coroot-it
@@ -7,7 +7,7 @@ status:
   (conditions[?type == 'Ready'] | [0].reason): Ready
   (conditions[?type == 'Ready'] | [0].message): coroot-cluster-agent discovers the annotated database pods
 ---
-apiVersion: monitoring.openeverest.io/v1alpha1
+apiVersion: monitoring.openeverest.io/v1
 kind: MonitoringBinding
 metadata:
   name: coroot-it-coroot-43bf77d3

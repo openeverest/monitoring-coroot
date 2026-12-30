@@ -25,7 +25,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	monitoringv1alpha1 "github.com/openeverest/openeverest/v2/api/monitoring/v1alpha1"
+	monitoringv1 "github.com/openeverest/openeverest/api/v2/monitoring/v1"
 )
 
 const otherController = "example.com/coroot"
@@ -35,7 +35,7 @@ func TestClassReconcilerClaimsClassesNamingTheController(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		class *monitoringv1alpha1.MonitoringClass
+		class *monitoringv1.MonitoringClass
 		want  bool
 	}{
 		{name: "the chart's class", class: testClass("coroot", testControllerName), want: true},
@@ -52,9 +52,9 @@ func TestClassReconcilerClaimsClassesNamingTheController(t *testing.T) {
 			_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(tt.class)})
 			require.NoError(t, err)
 
-			got := &monitoringv1alpha1.MonitoringClass{}
+			got := &monitoringv1.MonitoringClass{}
 			require.NoError(t, c.Get(ctx, client.ObjectKeyFromObject(tt.class), got))
-			accepted := meta.FindStatusCondition(got.Status.Conditions, monitoringv1alpha1.MonitoringClassConditionAccepted)
+			accepted := meta.FindStatusCondition(got.Status.Conditions, monitoringv1.MonitoringClassConditionAccepted)
 			if !tt.want {
 				assert.Nil(t, accepted)
 				return
@@ -91,9 +91,9 @@ func TestDestinationReconcilerReportsReadyForServedClasses(t *testing.T) {
 			_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(dst)})
 			require.NoError(t, err)
 
-			got := &monitoringv1alpha1.MonitoringDestination{}
+			got := &monitoringv1.MonitoringDestination{}
 			require.NoError(t, c.Get(ctx, client.ObjectKeyFromObject(dst), got))
-			ready := meta.FindStatusCondition(got.Status.Conditions, monitoringv1alpha1.MonitoringDestinationConditionReady)
+			ready := meta.FindStatusCondition(got.Status.Conditions, monitoringv1.MonitoringDestinationConditionReady)
 			if !tt.wantReady {
 				assert.Nil(t, ready)
 				return
@@ -136,14 +136,14 @@ func TestReconcileIgnoresBindingsOfOtherControllers(t *testing.T) {
 	ctx := t.Context()
 	b := testBinding(metav1.ConditionTrue, nil)
 	b.Spec.ClassRef.Name = "coroot-other"
-	b.Labels[monitoringv1alpha1.BindingClassLabel] = "coroot-other"
+	b.Labels[monitoringv1.BindingClassLabel] = "coroot-other"
 	c := newFakeClient(t, testClass("coroot", testControllerName), testClass("coroot-other", otherController), b, testInstance(nil), testDestination())
 	r := &bindingReconciler{client: c, cc: testController(c)}
 
 	_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(b)})
 	require.NoError(t, err)
 
-	got := &monitoringv1alpha1.MonitoringBinding{}
+	got := &monitoringv1.MonitoringBinding{}
 	require.NoError(t, c.Get(ctx, client.ObjectKeyFromObject(b), got))
-	assert.Nil(t, meta.FindStatusCondition(got.Status.Conditions, monitoringv1alpha1.MonitoringBindingConditionConfigured))
+	assert.Nil(t, meta.FindStatusCondition(got.Status.Conditions, monitoringv1.MonitoringBindingConditionConfigured))
 }

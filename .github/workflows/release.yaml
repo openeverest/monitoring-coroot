@@ -108,7 +108,7 @@ jobs:
           \`\`\`bash
           helm install monitoring-coroot \\
             oci://${REGISTRY}/${{ github.repository_owner }}/charts/monitoring-coroot \\
-            --version ${VERSION} -n everest-system
+            --version ${VERSION} -n openeverest-system
           \`\`\`
           EOF
 

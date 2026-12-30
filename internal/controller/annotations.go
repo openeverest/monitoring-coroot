@@ -22,8 +22,8 @@ import (
 
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	monitoringv1alpha1 "github.com/openeverest/openeverest/v2/api/monitoring/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	monitoringv1 "github.com/openeverest/openeverest/api/v2/monitoring/v1"
 )
 
 // AnnotationPrefix is the only annotation prefix the class requests.
@@ -52,8 +52,8 @@ const (
 // podMetadataFor turns the Instance's connection endpoints into the
 // annotations coroot-cluster-agent discovers databases by, one entry per
 // component. Endpoints it cannot express are skipped and explained in notes.
-func podMetadataFor(sources *corev1alpha1.MonitoringSources) ([]monitoringv1alpha1.ComponentPodMetadata, []string) {
-	var out []monitoringv1alpha1.ComponentPodMetadata
+func podMetadataFor(sources *oecorev1.MonitoringSources) ([]monitoringv1.ComponentPodMetadata, []string) {
+	var out []monitoringv1.ComponentPodMetadata
 	var notes []string
 	for _, ep := range sources.Connections {
 		annotations, err := annotationsFor(sources, ep)
@@ -61,15 +61,15 @@ func podMetadataFor(sources *corev1alpha1.MonitoringSources) ([]monitoringv1alph
 			notes = append(notes, fmt.Sprintf("component %s: %v", ep.Component, err))
 			continue
 		}
-		out = append(out, monitoringv1alpha1.ComponentPodMetadata{Component: ep.Component, Annotations: annotations})
+		out = append(out, monitoringv1.ComponentPodMetadata{Component: ep.Component, Annotations: annotations})
 	}
-	slices.SortFunc(out, func(a, b monitoringv1alpha1.ComponentPodMetadata) int {
+	slices.SortFunc(out, func(a, b monitoringv1.ComponentPodMetadata) int {
 		return strings.Compare(a.Component, b.Component)
 	})
 	return out, notes
 }
 
-func annotationsFor(sources *corev1alpha1.MonitoringSources, ep corev1alpha1.ConnectionEndpoint) (map[string]string, error) {
+func annotationsFor(sources *oecorev1.MonitoringSources, ep oecorev1.ConnectionEndpoint) (map[string]string, error) {
 	database, ok := corootDatabases[ep.Kind]
 	if !ok {
 		return nil, fmt.Errorf("coroot has no integration for kind %q", ep.Kind)
@@ -84,15 +84,15 @@ func annotationsFor(sources *corev1alpha1.MonitoringSources, ep corev1alpha1.Con
 		key("-port"): strconv.Itoa(int(ep.Port.IntVal)),
 	}
 	if ep.Auth != nil {
-		i := slices.IndexFunc(sources.Credentials, func(c corev1alpha1.MonitoringCredential) bool {
+		i := slices.IndexFunc(sources.Credentials, func(c oecorev1.MonitoringCredential) bool {
 			return c.Profile == ep.Auth.CredentialProfile
 		})
 		if i < 0 {
 			return nil, fmt.Errorf("credential profile %q is not published", ep.Auth.CredentialProfile)
 		}
 		a[key("-credentials-secret-name")] = sources.Credentials[i].SecretRef.Name
-		a[key("-credentials-secret-username-key")] = corev1alpha1.CredentialSecretKeyUsername
-		a[key("-credentials-secret-password-key")] = corev1alpha1.CredentialSecretKeyPassword
+		a[key("-credentials-secret-username-key")] = oecorev1.CredentialSecretKeyUsername
+		a[key("-credentials-secret-password-key")] = oecorev1.CredentialSecretKeyPassword
 	}
 	if ep.TLS != nil {
 		if err := addTLS(a, key, database, ep.TLS); err != nil {
@@ -105,7 +105,7 @@ func annotationsFor(sources *corev1alpha1.MonitoringSources, ep corev1alpha1.Con
 // addTLS configures TLS whenever the endpoint accepts it, not only when it
 // requires it, so the annotations (and the pods) do not change when TLS is
 // tightened. Coroot reads the CA and the client certificate from one Secret.
-func addTLS(a map[string]string, key func(string) string, database string, tls *corev1alpha1.ConnectionTLS) error {
+func addTLS(a map[string]string, key func(string) string, database string, tls *oecorev1.ConnectionTLS) error {
 	var caSecret, caKey string
 	if tls.CA != nil && tls.CA.SecretKeyRef != nil {
 		caSecret, caKey = tls.CA.SecretKeyRef.Name, tls.CA.SecretKeyRef.Key

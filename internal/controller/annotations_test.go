@@ -21,27 +21,27 @@ import (
 	"github.com/stretchr/testify/assert"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	common "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	monitoringv1alpha1 "github.com/openeverest/openeverest/v2/api/monitoring/v1alpha1"
+	common "github.com/openeverest/openeverest/api/v2/common/v1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	monitoringv1 "github.com/openeverest/openeverest/api/v2/monitoring/v1"
 )
 
-func monitorCredential() []corev1alpha1.MonitoringCredential {
-	return []corev1alpha1.MonitoringCredential{{
-		Profile:   corev1alpha1.CredentialProfileMonitor,
+func monitorCredential() []oecorev1.MonitoringCredential {
+	return []oecorev1.MonitoringCredential{{
+		Profile:   oecorev1.CredentialProfileMonitor,
 		SecretRef: common.SecretRef{Name: "orders-monitor"},
 	}}
 }
 
-func connection(component, kind string, tls *corev1alpha1.ConnectionTLS) corev1alpha1.ConnectionEndpoint {
-	return corev1alpha1.ConnectionEndpoint{
+func connection(component, kind string, tls *oecorev1.ConnectionTLS) oecorev1.ConnectionEndpoint {
+	return oecorev1.ConnectionEndpoint{
 		Component:   component,
 		Kind:        kind,
 		PodSelector: map[string]string{"core.openeverest.io/instance": "orders"},
 		Container:   "mongod",
 		Port:        intstr.FromInt32(27017),
 		TLS:         tls,
-		Auth:        &corev1alpha1.MetricsEndpointAuth{CredentialProfile: corev1alpha1.CredentialProfileMonitor},
+		Auth:        &oecorev1.MetricsEndpointAuth{CredentialProfile: oecorev1.CredentialProfileMonitor},
 	}
 }
 
@@ -66,24 +66,24 @@ func TestPodMetadataFor(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		connections []corev1alpha1.ConnectionEndpoint
-		credentials []corev1alpha1.MonitoringCredential
-		want        []monitoringv1alpha1.ComponentPodMetadata
+		connections []oecorev1.ConnectionEndpoint
+		credentials []oecorev1.MonitoringCredential
+		want        []monitoringv1.ComponentPodMetadata
 		wantNotes   []string
 	}{
 		{
 			name:        "plaintext MongoDB",
-			connections: []corev1alpha1.ConnectionEndpoint{connection("engine", "mongodb", nil)},
+			connections: []oecorev1.ConnectionEndpoint{connection("engine", "mongodb", nil)},
 			credentials: monitorCredential(),
-			want:        []monitoringv1alpha1.ComponentPodMetadata{{Component: "engine", Annotations: mongoAnnotations(nil)}},
+			want:        []monitoringv1.ComponentPodMetadata{{Component: "engine", Annotations: mongoAnnotations(nil)}},
 		},
 		{
 			name: "TLS accepted but not required is configured all the same",
-			connections: []corev1alpha1.ConnectionEndpoint{
-				connection("engine", "mongodb", &corev1alpha1.ConnectionTLS{CA: caFrom("orders-ssl")}),
+			connections: []oecorev1.ConnectionEndpoint{
+				connection("engine", "mongodb", &oecorev1.ConnectionTLS{CA: caFrom("orders-ssl")}),
 			},
 			credentials: monitorCredential(),
-			want: []monitoringv1alpha1.ComponentPodMetadata{{Component: "engine", Annotations: mongoAnnotations(map[string]string{
+			want: []monitoringv1.ComponentPodMetadata{{Component: "engine", Annotations: mongoAnnotations(map[string]string{
 				"coroot.com/mongodb-scrape-param-tls":         "true",
 				"coroot.com/mongodb-scrape-tls-secret-name":   "orders-ssl",
 				"coroot.com/mongodb-scrape-tls-secret-ca-key": "ca.crt",
@@ -91,24 +91,24 @@ func TestPodMetadataFor(t *testing.T) {
 		},
 		{
 			name: "TLS without a CA skips verification",
-			connections: []corev1alpha1.ConnectionEndpoint{
-				connection("engine", "mongodb", &corev1alpha1.ConnectionTLS{Required: true}),
+			connections: []oecorev1.ConnectionEndpoint{
+				connection("engine", "mongodb", &oecorev1.ConnectionTLS{Mode: oecorev1.ConnectionTLSRequired}),
 			},
 			credentials: monitorCredential(),
-			want: []monitoringv1alpha1.ComponentPodMetadata{{Component: "engine", Annotations: mongoAnnotations(map[string]string{
+			want: []monitoringv1.ComponentPodMetadata{{Component: "engine", Annotations: mongoAnnotations(map[string]string{
 				"coroot.com/mongodb-scrape-param-tls": "skip-verify",
 			})}},
 		},
 		{
 			name: "client certificate in the CA's Secret",
-			connections: []corev1alpha1.ConnectionEndpoint{
-				connection("engine", "mongodb", &corev1alpha1.ConnectionTLS{
+			connections: []oecorev1.ConnectionEndpoint{
+				connection("engine", "mongodb", &oecorev1.ConnectionTLS{
 					CA:                         caFrom("orders-ssl"),
 					ClientCertificateSecretRef: &common.SecretRef{Name: "orders-ssl"},
 				}),
 			},
 			credentials: monitorCredential(),
-			want: []monitoringv1alpha1.ComponentPodMetadata{{Component: "engine", Annotations: mongoAnnotations(map[string]string{
+			want: []monitoringv1.ComponentPodMetadata{{Component: "engine", Annotations: mongoAnnotations(map[string]string{
 				"coroot.com/mongodb-scrape-param-tls":           "true",
 				"coroot.com/mongodb-scrape-tls-secret-name":     "orders-ssl",
 				"coroot.com/mongodb-scrape-tls-secret-ca-key":   "ca.crt",
@@ -118,11 +118,11 @@ func TestPodMetadataFor(t *testing.T) {
 		},
 		{
 			name: "PostgreSQL verifies the CA through sslmode",
-			connections: []corev1alpha1.ConnectionEndpoint{
-				connection("engine", "postgresql", &corev1alpha1.ConnectionTLS{CA: caFrom("pg-ca")}),
+			connections: []oecorev1.ConnectionEndpoint{
+				connection("engine", "postgresql", &oecorev1.ConnectionTLS{CA: caFrom("pg-ca")}),
 			},
 			credentials: monitorCredential(),
-			want: []monitoringv1alpha1.ComponentPodMetadata{{Component: "engine", Annotations: map[string]string{
+			want: []monitoringv1.ComponentPodMetadata{{Component: "engine", Annotations: map[string]string{
 				"coroot.com/postgres-scrape":                                 "true",
 				"coroot.com/postgres-scrape-port":                            "27017",
 				"coroot.com/postgres-scrape-credentials-secret-name":         "orders-monitor",
@@ -135,13 +135,13 @@ func TestPodMetadataFor(t *testing.T) {
 		},
 		{
 			name: "components sorted, unsupported ones skipped with a note",
-			connections: []corev1alpha1.ConnectionEndpoint{
+			connections: []oecorev1.ConnectionEndpoint{
 				connection("engine", "mongodb", nil),
 				connection("configServer", "mongodb", nil),
 				connection("cache", "redis", nil),
 			},
 			credentials: monitorCredential(),
-			want: []monitoringv1alpha1.ComponentPodMetadata{
+			want: []monitoringv1.ComponentPodMetadata{
 				{Component: "configServer", Annotations: mongoAnnotations(nil)},
 				{Component: "engine", Annotations: mongoAnnotations(nil)},
 			},
@@ -149,8 +149,8 @@ func TestPodMetadataFor(t *testing.T) {
 		},
 		{
 			name: "CA and client certificate in different Secrets",
-			connections: []corev1alpha1.ConnectionEndpoint{
-				connection("engine", "mongodb", &corev1alpha1.ConnectionTLS{
+			connections: []oecorev1.ConnectionEndpoint{
+				connection("engine", "mongodb", &oecorev1.ConnectionTLS{
 					CA:                         caFrom("orders-ca"),
 					ClientCertificateSecretRef: &common.SecretRef{Name: "orders-client"},
 				}),
@@ -160,7 +160,7 @@ func TestPodMetadataFor(t *testing.T) {
 		},
 		{
 			name:        "credential profile not published",
-			connections: []corev1alpha1.ConnectionEndpoint{connection("engine", "mongodb", nil)},
+			connections: []oecorev1.ConnectionEndpoint{connection("engine", "mongodb", nil)},
 			wantNotes:   []string{`component engine: credential profile "monitor" is not published`},
 		},
 	}
@@ -168,7 +168,7 @@ func TestPodMetadataFor(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, notes := podMetadataFor(&corev1alpha1.MonitoringSources{Connections: tt.connections, Credentials: tt.credentials})
+			got, notes := podMetadataFor(&oecorev1.MonitoringSources{Connections: tt.connections, Credentials: tt.credentials})
 
 			assert.Equal(t, tt.want, got)
 			assert.Equal(t, tt.wantNotes, notes)
